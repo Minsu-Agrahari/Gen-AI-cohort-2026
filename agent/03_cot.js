@@ -41,40 +41,49 @@ const SYSTEM_PROMPT = `
         }
 `;
 
+// In-memory DB
+const MESSAGES_DB = [
+    {
+        role: 'system',
+        content: SYSTEM_PROMPT
+    }
+];
+
 async function main(prompt = '') {
-    const result = await client.chat.completions.create ({
-        model: 'gpt-4o',
-        messages: [
-            {
-                role: 'system',
-                content: SYSTEM_PROMPT,
-            }, 
-            {
-                role: 'user',
-                content: prompt,
-            },
+
+    MESSAGES_DB.push(
+        {
+            role: 'user',
+            content: prompt
+        }
+    );
+
+    while (true) {
+
+        // LLM Call
+        const result = await client.chat.completions.create ({
+            model: 'gpt-4o',
+            messages: MESSAGES_DB,
+            response_format: { type: 'json_object' },
+        });
+
+        // LLM Response
+        const rawResult = result.choices[0].message.content;
+        const parsedResult = JSON.parse(rawResult);
+
+        // re-inserting LLM Response in <MESSAGE_DB>
+        MESSAGES_DB.push(
             {
                 role: 'assistant',
-                content: JSON.stringify(
-                    {
-                        step: "INITAL",
-                        text: "The user wants me to solve a math equation."
-                    }
-                )
-            },
-            {
-                role: 'assistant',
-                content: JSON.stringify(
-                    {
-                        step:"THINK",
-                        text:"I will use the BODMAS rule; according to it, I should first multiply 5 * 9, which is 45." 
-                    }
-                )
+                content: rawResult,
             }
-        ]
-    })
+        );
+
+        console.log(`🤖 (${parsedResult.step}): ${parsedResult.text}`);
+
+        if (parsedResult.step.toLowerCase() === "output") break;
+    }
     
-    console.log(`Ans from OpenAI API:\n\n`, result.choices[0].message.content, '\n\n');
 }
 
 main("What is 4 + 6 + 9 - 5 * 9 ");
