@@ -1,7 +1,8 @@
-import { OpenAI } from 'openai/index.js';
+import 'dotenv/config';
+import { OpenAI } from 'openai';
 
 const client = new OpenAI({
-    apiKey: 'REDACTED'
+    apiKey:process.env.OPENAI_API_KEY,
 });
 
 async function main() {
