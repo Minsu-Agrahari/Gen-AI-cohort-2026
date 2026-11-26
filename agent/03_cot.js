@@ -80,10 +80,17 @@ async function main(prompt = '') {
         );
 
         console.log(`🤖 (${parsedResult.step}): ${parsedResult.text}`);
+        
+        //* Loop inside Loop
+        //! [TODO]: make a claude call to validate if thinking is right or not 
+        //! push the response in the MESSAGE_DB
+        //? Then make disscussion 
 
+        // Base case
         if (parsedResult.step.toLowerCase() === "output") break;
     }
     
 }
 
-main("What is 4 + 6 + 9 - 5 * 9 ");
+// main("What is 4 + 6 + 9 - 5 * 9 ");
+main("What is the meaning of life");
