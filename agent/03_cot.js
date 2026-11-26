@@ -45,21 +45,33 @@ async function main(prompt = '') {
     const result = await client.chat.completions.create ({
         model: 'gpt-4o',
         messages: [
-        {
-            role: 'system',
-            content: SYSTEM_PROMPT,
-        }, 
-        {
-            role: 'user',
-            content: prompt,
-        },
-        {
-            role: 'assistant',
-            content: JSON.parse({
-                step: "INITAL",
-                text: "The user wants me to solve a math equation."})
-        }
-    ]
+            {
+                role: 'system',
+                content: SYSTEM_PROMPT,
+            }, 
+            {
+                role: 'user',
+                content: prompt,
+            },
+            {
+                role: 'assistant',
+                content: JSON.stringify(
+                    {
+                        step: "INITAL",
+                        text: "The user wants me to solve a math equation."
+                    }
+                )
+            },
+            {
+                role: 'assistant',
+                content: JSON.stringify(
+                    {
+                        step:"THINK",
+                        text:"I will use the BODMAS rule; according to it, I should first multiply 5 * 9, which is 45." 
+                    }
+                )
+            }
+        ]
     })
     
     console.log(`Ans from OpenAI API:\n\n`, result.choices[0].message.content, '\n\n');
