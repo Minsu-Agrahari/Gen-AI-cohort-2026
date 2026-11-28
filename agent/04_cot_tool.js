@@ -1,15 +1,29 @@
-import { parse } from 'dotenv';
 import 'dotenv/config';
 import { OpenAI } from 'openai';
-import { InputTokens } from 'openai/resources/responses/input-tokens.mjs';
+import axios from 'axios'
 
 const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
 });
 
 //* Tool
+
 async function getWeatherData (cityName) {
-    return `The weather of ${cityName} is 40 Degree Celcius`
+    const url = `https://wttr.in/${(cityName.trim().toLowerCase())}?format=%C=%t`;
+    try {
+        const response = await axios.get(url, { responseType: 'text' });
+        
+        // console.log("📞 API call: ", response);
+
+        return JSON.stringify({
+            cityName,
+            weatherInfo: response.data
+        });
+    } catch (error) {
+        const status = error.response?.status;
+        const details = error.response?.data;
+        throw new Error(`Weather API request failed${status ? ` (${status})` : ''}: ${details || error.message}`);
+    }
 }
 
 const SYSTEM_PROMPT = `
@@ -98,6 +112,9 @@ async function main(prompt = '') {
         // LLM Response
         const rawResult = result.choices[0].message.content;
         const parsedResult = JSON.parse(rawResult);
+        if (!parsedResult.step) {
+            throw new Error(`Invalid model response: missing "step" (${rawResult})`);
+        }
 
         // re-inserting LLM Response in <MESSAGE_DB>
         MESSAGES_DB.push(
@@ -120,6 +137,10 @@ async function main(prompt = '') {
             switch (functionName) {
                 case 'getWeatherData' :
                     {
+                        if (typeof input !== 'string' || input.trim() === '') {
+                            throw new Error('TOOL_REQUEST for getWeatherData requires a non-empty string input');
+                        }
+
                         const toolResult = await getWeatherData(input);
 
                         console.log(`⛏️  (${functionName}): ${input}`, toolResult);
@@ -134,7 +155,8 @@ async function main(prompt = '') {
                         );
                         continue;
                     };
-                break;
+                default:
+                    throw new Error(`Unknown tool requested: ${String(functionName)}`);
             }
         }
     }
@@ -142,4 +164,7 @@ async function main(prompt = '') {
 }
 
 // main("What is 4 + 6 + 9 - 5 * 9 ");
-main("What is weather of Patiala?");
+main("What is weather of Patiala?").catch((error) => {
+    console.error(error.stack || error.message);
+    process.exitCode = 1;
+});
