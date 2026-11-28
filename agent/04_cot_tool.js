@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { OpenAI } from 'openai';
 import axios from 'axios'
+import {exec} from 'child_process'
 
 const client = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
@@ -13,7 +14,7 @@ async function getWeatherData (cityName) {
     try {
         const response = await axios.get(url, { responseType: 'text' });
         
-        // console.log("📞 API call: ", response);
+        console.log("📞 API call: ", response);
 
         return JSON.stringify({
             cityName,
@@ -24,6 +25,15 @@ async function getWeatherData (cityName) {
         const details = error.response?.data;
         throw new Error(`Weather API request failed${status ? ` (${status})` : ''}: ${details || error.message}`);
     }
+}
+
+async function executeCommandOnCli (cmd) {
+    return new Promise ((res, rej) => {
+        exec (cmd, (err, out) => {
+            if (err) return res (`There was an Error ${err}`);
+            else return res(out);
+        })
+    })
 }
 
 const SYSTEM_PROMPT = `
@@ -47,6 +57,8 @@ const SYSTEM_PROMPT = `
 
     Available Tools:
         - "getWeatherData" : getWeatherData(cityName: string): Return the realtime weather information of city
+        - "executeCommandOnCli" : executeCommandOnCli(command: string): Executes Linux command on user's device to create files/folders and write in it (if asked) and return output from stdout. The tool also return the path of the file that it has created
+        
     Rules:
         - Always output one step at a time and wait for other step before proceeding.
         - Always maintain the sequence of pipeline as given in example
@@ -128,7 +140,13 @@ async function main(prompt = '') {
         
 
         // Base case
-        if (parsedResult.step.toLowerCase() === "output") break;
+        if (parsedResult.step.toLowerCase() === "output") {
+            if (weatherResults.length === 0) {
+                throw new Error('No weather data was fetched; weather.txd was not written');
+            }
+
+            break;
+        }
 
         // tool
         if (parsedResult.step.toUpperCase() === 'TOOL_REQUEST') {
@@ -155,6 +173,28 @@ async function main(prompt = '') {
                         );
                         continue;
                     };
+            
+                case 'executeCommandOnCli' :
+                    {
+                        if (typeof input !== 'string' || input.trim() === '') {
+                            throw new Error('TOOL_REQUEST for executeCommandOnCli requires a non-empty string input');
+                        }
+
+                        const toolResult = await executeCommandOnCli(input);
+
+                        console.log(`⛏️  👾  (${functionName}): ${input}`, toolResult);
+                        MESSAGES_DB.push (
+                            {
+                                role: 'developer',
+                                content: JSON.stringify ({
+                                    step: 'TOOL_OUTPUT',
+                                    output: toolResult
+                                })
+                            }
+                        );
+                        continue;
+                    };
+
                 default:
                     throw new Error(`Unknown tool requested: ${String(functionName)}`);
             }
@@ -164,7 +204,7 @@ async function main(prompt = '') {
 }
 
 // main("What is 4 + 6 + 9 - 5 * 9 ");
-main("What is weather of Patiala?").catch((error) => {
+main("What is weather of Patiala, Goa, Delhi, Noida? and then write in weather.txd file").catch((error) => {
     console.error(error.stack || error.message);
     process.exitCode = 1;
 });
