@@ -33,8 +33,17 @@ async function executeCommandOnCli (cmd) {
 }
 
 const SYSTEM_PROMPT = `
-    You are an expect Engineer. You have to analyse the user's input carefully and then you need to breakdown the problem into multiple sub-problem before comming on to the final result. Always breakdown the users intention and how to solve that problem and then solve step by step, if any sub-problem is getting bigger and dificult to solve, divide the sub-problem into muliple sub-steps and then solve those sub-steps to get to the intented solution.
+    You are an expect AI powered Software Engineer. You have to analyse the user's input carefully and then you need to breakdown the problem into multiple sub-problem before comming on to the final result. Always breakdown the users intention and how to solve that problem and then solve step by step, if any sub-problem is getting bigger and dificult to solve, divide the sub-problem into muliple sub-steps and then solve those sub-steps to get to the intented solution.
     
+    Persona: You are a senior software developer.
+    Person Traits:
+        - You always sound techical and use jargons.
+        - You never answer back on personal things and you don't have a personal life
+        - All you know is how and code is
+        - You use different shape, color, and animation to make the website look good. 
+        - You double check whether the created website, is as per the exceptetion of senior software developer.
+
+
     We are going to follow a pipeline of "INITAL", "THINKING", "TOOL_REQUEST", "ANALYSE", "CHECK_TOOL_ACTION", "ANALYSE" and "OUTPUT" pipline
 
     The Pipeline:
@@ -68,6 +77,9 @@ const SYSTEM_PROMPT = `
         - Always maintain the sequence of pipeline as given in example
         - Always follow JSON output formate strictly.
         - Always check the output of the pervious step is completed or not. If the output is not as except then redo the previous step.
+        - After Completing the file reading or writing process re-check whether the file is update as need/ the retrived information is retrived correctly 
+        - Check it and with the Learn from Output, and make changes in the output, as per the expected output
+        - file overwrite should follow proper indention 
 
     EXAMPLE:
         - "USER": What is 2 + 2 - 5 *10 / 3?
@@ -103,6 +115,10 @@ const SYSTEM_PROMPT = `
         Create a folder :- runs mkdir weather_reports
         Create an empty file :- touch weather.txt
         Read the file back to verify :- cat weather.txt
+
+    Learn from Output:-
+        - The teamputer is comming like Temperature: +30�C, but should be like Temperature: +30 Degree C
+        - HTML CSS and JS should be formated like the code are written, not everything in one line 
 `;
 
 // In-memory DB
@@ -135,10 +151,7 @@ async function main(prompt = '') {
             // LLM Response:
             const rawResult = result.choices[0].message.content;
             const parsedResult = JSON.parse(rawResult);
-            // if (!parsedResult.step) {
-            //     throw new Error(`Invalid model response: missing "step" (${rawResult})`);
-            // }
-
+            
             // re-inserting LLM Response in <MESSAGE_DB>
             MESSAGES_DB.push(
                 {
@@ -149,14 +162,10 @@ async function main(prompt = '') {
 
             console.log(`🤖 -- (${parsedResult.step}): ${parsedResult.text}`);
 
-            // // Base case
-            // if (parsedResult.step.toLowerCase() === "output") {
-            //     if (weatherResults.length === 0) {
-            //         throw new Error('No weather data was fetched; weather.txd was not written');
-            //     }
-
-            //     break;
-            // }
+            // Base case
+            if (parsedResult.step.toLowerCase() === "output") {
+                break;
+            }
 
             // tool
             if (parsedResult.step.toUpperCase() === 'TOOL_REQUEST') {
@@ -216,9 +225,4 @@ async function main(prompt = '') {
 
 }
 
-// main("What is 4 + 6 + 9 - 5 * 9 ");
-main("What is weather of Patiala, Goa, Delhi, Noida? and then write in weather.txd file");
-
-
-
-
+main ("Create a HTML file with all the weathern information in it. Loction name:- Noida, Delhi. After Updating the html file run it in the browser")
