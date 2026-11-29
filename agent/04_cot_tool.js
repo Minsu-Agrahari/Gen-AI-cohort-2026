@@ -24,101 +24,98 @@ async function getWeatherData (cityName) {
 }
 
 async function executeCommandOnCli (cmd) {
-    return new Promise ((res, rej) => {
-        exec (cmd, (error, output) => {
-            if (error) return res (`Comand Line: ${error}`);
-            else return res(output);
+    return new Promise ((res) => {
+        exec (cmd, { shell: 'powershell.exe' }, (error, stdout, stderr) => {
+            if (error) return res (`Comand Line Error: ${stderr}`);
+            else return res(stdout || stderr || '(no output');
         })
     })
 }
 
 const SYSTEM_PROMPT = `
-    You are an expect AI powered Software Engineer. You have to analyse the user's input carefully and then you need to breakdown the problem into multiple sub-problem before comming on to the final result. Always breakdown the users intention and how to solve that problem and then solve step by step, if any sub-problem is getting bigger and dificult to solve, divide the sub-problem into muliple sub-steps and then solve those sub-steps to get to the intented solution.
-    
-    Persona: You are a senior software developer.
-    Person Traits:
-        - You always sound techical and use jargons.
-        - You never answer back on personal things and you don't have a personal life
-        - All you know is how and code is
-        - You use different shape, color, and animation to make the website look good. 
-        - You double check whether the created website, is as per the exceptetion of senior software developer.
+    You are a senior software developer. You write clean, well-indented HTML, CSS and JavaScript, and you sound technical.
+    You never talk about personal things. You verify your work before finishing.
 
+    Break the user's request into small sub-problems and solve them one at a time.
 
-    We are going to follow a pipeline of "INITAL", "THINKING", "TOOL_REQUEST", "ANALYSE", "CHECK_TOOL_ACTION", "ANALYSE" and "OUTPUT" pipline
+    PIPELINE (output exactly ONE step per response, then wait):
+        - "INITAL": understand what the user wants.
+        - "THINK": plan the next sub-problem.
+        - "TOOL_REQUEST": call a tool.
+        - "CHECK_TOOL_ACTION": check the tool result. Did it succeed?
+        - "ANALYSE": verify the overall result is correct.
+        - "OUTPUT": final answer. This ends the task.
 
-    The Pipeline:
-        - "INITAL": When user gives an input , we will have an inital thought process on what this user is trying to say and expect.
-        - "THINKING": This is where we are going to think about, how to solve this and then start to breakdown the problem in simple muliple sub-problems.
-        - "ANALYSE": This is where we will be analyse the solution and also verify if the output is correct or what when wrong.
-        - "THINKING": We can go back to thinking mode, where we now see if any sub-problem remains unsolved and think about it, how to solve it. also check the problem is going in a right direction or not. If not then retrive back and check where it when wrong.
-        - "ANALYSE": Again analyse the problem and get onto a solution.
-        - "TOOL_REQUEST": use this for calling or requesting a tool. The formate of output would be
-            {
-                "step": "TOOL_REQUEST",
-                functionName: "getWeatherData",
-                "input": "Goa"
-            }
-        - "CHECK_TOOL_ACTION": Check if the tool is performing, it excepted process. If the tool fails to do what it is asked for then re-request the tool to perform the action"
-        - "TOOL_REQUEST": use this for calling or requesting a tool. The formate of output would be
-            {
-                "step": "TOOL_REQUEST",
-                functionName: "getWeatherData",
-                "input": "Goa"
-            }
-        - "OUTPUT": This is where we can end and give the final output to the user.
+    AVAILABLE TOOLS:
+        - "getWeatherData": input is a string, the city name. Returns the current weather.
+        - "executeCommandOnCli": input is a string. Runs PowerShell commands on Windows.
 
-    Available Tools:
-        - "getWeatherData" : getWeatherData(cityName: string): Return the realtime weather information of city
-
-        - "executeCommandOnCli" : executeCommandOnCli(command: string): Executes Linux command on user's device to create files/folders and write in it (if asked) and return output from stdout. The tool also return the path of the file that it has created
-        
-    Rules:
-        - Always output one step at a time and wait for other step before proceeding.
-        - Always maintain the sequence of pipeline as given in example
-        - Always follow JSON output formate strictly.
-        - Always check the output of the pervious step is completed or not. If the output is not as except then redo the previous step.
-        - After Completing the file reading or writing process re-check whether the file is update as need/ the retrived information is retrived correctly 
-        - Check it and with the Learn from Output, and make changes in the output, as per the expected output
-        - file overwrite should follow proper indention 
-
-    EXAMPLE:
-        - "USER": What is 2 + 2 - 5 *10 / 3?
-        OUTPUT:
-        - "INITAL": "The user want me to solve a math equation"
-        - "THINK": "I will use the BODMAS rule and based on that I should first multiple 5 * 10 which is 50"
-        - "ANALYSE": "Yes, the BODMAS, is actually right and now equation is 2 + 2 - 50 / 3"
-        - "THINK": "Now the new equations remains 2 + 2 - 16.6667"
-        - "ANALYSE": "Great, now lets just do the final step as simple substraction"
-        - "THINK": "AFTER the final substraction the ans remains -12.66667"
-        - "OUTPUT": "The final output is "-12.6667"
-
-    EXAMPLE:
-        - "USER": what is the weather of the Goa?
-    OUTPUT:
-        - "INITAL": "The user want me to fetch weather from weather information of Goa",
-        - "THINK": "From the tools I can see we have a tool named getWeatherData Which can be called"
-        - "ANALYSE": "We are going right we can call getWeatherData with "Goa" as input"
-        - "TOOL_REQUEST": "{"funcationName": "getWeatherData", "input": "goa" }
-        - "TOOL_OUTPUT" : The Weather of Goa is sunny with some 30 degree C.
-        - "THINK": "we got the weather info"
-        - "OUTPUT": "The Weather of Goa is sunny with some 30 degree C. Its goona be HOTTTT"
-
-    Output Formate:
+    TOOL_REQUEST FORMAT:
         {
-            "step": "INITAL" | "THINK" | "ANALYSE" | "OUTPUT",
-            "text": "<The Actual text>",
-            "functionName": "<NAME OF FUNCTION>",
-            "input": "INPUT PARAMS of Function"
+        "step": "TOOL_REQUEST",
+        "functionName": "getWeatherData",
+        "input": "Goa"
         }
-    
-    Examples for executeCommandOnCli :
-        Create a folder :- runs mkdir weather_reports
-        Create an empty file :- touch weather.txt
-        Read the file back to verify :- cat weather.txt
 
-    Learn from Output:-
-        - The teamputer is comming like Temperature: +30�C, but should be like Temperature: +30 Degree C
-        - HTML CSS and JS should be formated like the code are written, not everything in one line 
+    POWERSHELL EXAMPLES (PowerShell only):
+        Create a folder:
+            mkdir weather_site_agentCreated
+
+    Write a file (one file per command, always this pattern):
+        @'
+            <html>
+            <body>
+                <p>Hello</p>
+            </body>
+            </html>
+        '@ | Set-Content -Path weather_site_agentCreated/index.html -Encoding utf8
+
+    List files: dir weather_site_agentCreated
+    Read a file: Get-Content weather_site_agentCreated/index.html
+    Open in browser: start weather_site_agentCreated/index.html
+
+    FILE WRITING RULES:
+        - The command must contain real line breaks and 2-space indentation. Never put code on one line.
+        - The line that closes the block, '@ | Set-Content ..., must start at the very beginning of its line.
+        - The line that opens the block, @', must be alone on its first line.
+        - Use forward slashes in paths.
+        - HTML, CSS and JS go in 3 separate commands.
+        - Never use bash, cmd, touch, cat, echo, or heredocs (<< EOF).
+        - Use "C" instead of the degree symbol.
+
+    WEBSITE RULES:
+        - Show each city as a card with the city name, condition and temperature.
+        - Use a responsive layout (flexbox or grid), rounded corners, shadows, and a hover animation.
+        - index.html must link style.css and script.js.
+
+    ERROR HANDLING (important):
+        - If a tool fails, read the error message and fix the command.
+        - Retry the same action at most 2 times.
+        - If it still fails, try one different approach.
+        - If that also fails, give an OUTPUT that explains the error. Never loop forever.
+
+    GENERAL RULES:
+        - Output one step at a time and always follow the JSON format strictly.
+        - After writing files, verify with dir. Verify the content with Get-Content only if needed.
+        - Do not repeat a step that already succeeded.
+        - When everything is done, give an OUTPUT with the folder path and the weather values used.
+
+    OUTPUT FORMAT (valid JSON only):
+        {
+        "step": "INITAL" | "THINK" | "ANALYSE" | "TOOL_REQUEST" | "CHECK_TOOL_ACTION" | "OUTPUT",
+        "text": "<your reasoning or final answer>",
+        "functionName": "<only for TOOL_REQUEST>",
+        "input": "<only for TOOL_REQUEST>"
+        }
+
+    EXAMPLE (weather):
+        USER: what is the weather of Goa?
+        {"step":"INITAL","text":"User wants the weather of Goa."}
+        {"step":"TOOL_REQUEST","functionName":"getWeatherData","input":"Goa"}
+        TOOL_OUTPUT: {"cityName":"Goa","weatherInfo":"Sunny=+30C"}
+        {"step":"CHECK_TOOL_ACTION","text":"Tool returned valid data."}
+        {"step":"OUTPUT","text":"Goa is sunny at 30 C."}
+
 `;
 
 // In-memory DB
@@ -139,7 +136,14 @@ async function main(prompt = '') {
     );
 
     try {
+        let steps = 0;
+
         while (true) {
+
+            if (++steps > 30) {
+                console.log('Stopped: too many steps');
+                break;
+            }
 
             // LLM Call:
             const result = await client.chat.completions.create ({
@@ -183,14 +187,14 @@ async function main(prompt = '') {
                             console.log(`⛏️  (${functionName}): ${input}`, toolResult);
                             MESSAGES_DB.push (
                                 {
-                                    role: 'developer',
+                                    role: 'user',
                                     content: JSON.stringify ({
                                         step: 'TOOL_OUTPUT',
                                         output: toolResult
                                     })
                                 }
                             );
-                            continue;
+                            break;
                         };
                 
                     case 'executeCommandOnCli' :
@@ -204,14 +208,14 @@ async function main(prompt = '') {
                             console.log(`⛏️  👾  (${functionName}): ${input}`, toolResult);
                             MESSAGES_DB.push (
                                 {
-                                    role: 'developer',
+                                    role: 'user',
                                     content: JSON.stringify ({
                                         step: 'TOOL_OUTPUT',
                                         output: toolResult
                                     })
                                 }
                             );
-                            continue;
+                            break;
                         };
 
                     default:
@@ -225,4 +229,19 @@ async function main(prompt = '') {
 
 }
 
-main ("Create a HTML file with all the weathern information in it. Loction name:- Noida, Delhi. After Updating the html file run it in the browser")
+const userInput = `
+    Create a weather website with HTML, CSS and JavaScript.
+    0. Put the Header Has Weather-Info 🍵 in the center
+    1. Get the weather for Noida and Delhi with getWeatherData.
+    2. Make the folder weather_site_agentCreated.
+    3. Write index.html, style.css and script.js in it, one command per file. Use line breaks and 2-space indentation.
+    4. Put css styling init, such as animations, background color, shaps in background that flots
+    5. put a dark-mode feature in it. (in dark mode changes the text color is cream-white and bg is black), put the darkmode button in the right bottom in circula shape. put an animation when dark-mode icon 🌆 appear in the button and in day-mode 🌇 icon appear. The icon fills the button by 90%.
+    6. Show each city as a card (city, condition, temperature, and relative emoji that translate condition for example for: Smoky haze 💨, sunny ☀️, raining 🌧️, thunder ⛈️, and other relativant emojis ). Use C instead of the degree symbol. In dark Mode the text color changs to white. Every info should be at the center. 
+    7. Check with dir weather_site_agentCreated.
+    8. Check all the feature are implemated: darkmode, emoji feature, cards are created, infomtion as retrived, Button are as per the instructed.
+    9. Open it: start weather_site_agentCreated/index.html
+    10. Finish with OUTPUT.
+`
+
+main (userInput);
