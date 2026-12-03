@@ -239,7 +239,7 @@ const userInput = `
     5. put a dark-mode feature in it. (in dark mode changes the text color is cream-white and bg is black), put the darkmode button in the right bottom in circula shape. put an animation when dark-mode icon 🌆 appear in the button and in day-mode 🌇 icon appear. The icon fills the button by 90%.
     6. Show each city as a card (city, condition, temperature, and relative emoji that translate condition for example for: Smoky haze 💨, sunny ☀️, raining 🌧️, thunder ⛈️, and other relativant emojis ). Use C instead of the degree symbol. In dark Mode the text color changs to white. Every info should be at the center. 
     7. Check with dir weather_site_agentCreated.
-    8. Check all the feature are implemated: darkmode, emoji feature, cards are created, infomtion as retrived, Button are as per the instructed.
+    8. Ensure all the feature are implemated: darkmode, emoji feature, cards are created, infomtion as retrived, Button are as per the instructed, if not than redo those steps which are missing .
     9. Open it: start weather_site_agentCreated/index.html
     10. Finish with OUTPUT.
 `
