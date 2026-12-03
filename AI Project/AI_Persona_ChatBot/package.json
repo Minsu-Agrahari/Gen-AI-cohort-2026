@@ -1,0 +1,17 @@
+{
+  "name": "aichatbot",
+  "version": "1.0.0",
+  "description": "AI Chat Bot",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Minsu Agrahari",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "openai": "^7.65.0"
+  }
+}
