@@ -3,8 +3,8 @@ import OpenAI from 'openai';
 import { z } from 'zod'
 import { zodTextFormat } from 'openai/helpers/zod';
 
-const client = new OpenAI({
-    // apiKey: process.env.OPENAI_API_KEY
+const client = new OpenAI({ 
+    // apiKey: process.env.OPENAI_API_KEY 
 });
 
 const RiskSchema = z.object ({
