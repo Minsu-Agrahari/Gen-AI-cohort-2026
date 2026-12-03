@@ -1,12 +1,29 @@
 import 'dotenv/config';
-import OpenAI from "openai";
+import OpenAI from 'openai';
+import { z } from 'zod'
+import { zodTextFormat } from 'openai/helpers/zod';
 
-const client = new OpenAI();
+const client = new OpenAI({
+    // apiKey: process.env.OPENAI_API_KEY
+});
+
+const RiskSchema = z.object ({
+    title: z.string().describe('the actual title for risk'),
+    tags: z.array(z.string()).describe('3-4 tags for this risk'),
+    score: z.number().min(1).max(5).describe('risk level out of 5')
+});
+
+const outputSchema = z.object ({
+    Risks: z.array(RiskSchema).describe('array of risks'),
+})
 
 async function init () {
     
-    const response = await client.responses.create({
+    const response = await client.responses.parse({
         model: "gpt-4o",
+        text: {
+            format: zodTextFormat(outputSchema, 'risks'),
+        },
         input: `
           Extract the risks from the following document
     
@@ -22,7 +39,7 @@ async function init () {
         `,
     });
 
-    console.log(response.output_text);
+    console.log(response.output_parsed);
 }
 
 init();
